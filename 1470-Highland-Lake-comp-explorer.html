@@ -1,0 +1,991 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1470 Highland Lake Dr comp explorer</title>
+<style>
+  :root{
+    color-scheme: light;
+    --bg:#ffffff; --plane:#f3f5f7; --ink:#191919; --ink2:#666666;
+    --grid:#e7e7e7; --axis:#c2c2c2; --hair:rgba(11,11,11,.12); --wash:rgba(11,11,11,.05);
+    --s1:#257de0; --s2:#f47230; --s3:#00b894;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      color-scheme: dark;
+      --bg:#191919; --plane:#222222; --ink:#efefef; --ink2:#9c9c9c;
+      --grid:#303030; --axis:#474747; --hair:rgba(255,255,255,.12); --wash:rgba(255,255,255,.07);
+      --s1:#338ced; --s2:#e76624; --s3:#00a888;
+    }
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+  .page{max-width:1180px;margin:0 auto;padding:44px 28px 72px}
+  h1{font-size:clamp(30px,4.6vw,48px);line-height:1.05;letter-spacing:-.022em;font-weight:680;margin:0}
+  .lede{font-size:17px;line-height:1.5;max-width:64ch;margin:14px 0 0}
+  h2{font-size:22px;line-height:1.2;letter-spacing:-.01em;font-weight:660;margin:0}
+  h3{font-size:16px;font-weight:650;margin:0 0 8px}
+  p{margin:0}
+  .sub{color:var(--ink2);max-width:76ch;margin-top:6px}
+  section{margin-top:52px}
+  a{color:inherit;text-underline-offset:3px}
+  :focus-visible{outline:2px solid var(--s1);outline-offset:2px;border-radius:3px}
+
+  /* headline facts */
+  .facts{display:grid;grid-template-columns:repeat(6,1fr);margin:30px 0 0;border-top:1.5px solid var(--ink)}
+  .facts div{display:flex;flex-direction:column-reverse;justify-content:flex-end;padding:14px 18px 14px 0;border-bottom:1px solid var(--hair)}
+  .facts dt{color:var(--ink2);font-size:13px;line-height:1.35;margin-top:3px}
+  .facts dd{margin:0;font-size:20px;font-weight:640;letter-spacing:-.01em;white-space:nowrap}
+  @media (max-width:980px){.facts{grid-template-columns:repeat(3,1fr)}}
+  @media (max-width:540px){.facts{grid-template-columns:repeat(2,1fr)} .page{padding:28px 16px 56px}}
+
+  /* control row */
+  .bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;padding:12px 0;margin-top:26px;background:var(--bg);border-bottom:1px solid var(--hair)}
+  @media (min-width:900px){.bar{position:sticky;top:0;z-index:5}}
+  .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;max-width:100%}
+  .ctl > span{color:var(--ink2)}
+  .seg{display:inline-flex;flex-wrap:wrap;gap:1px;background:var(--axis);border:1px solid var(--axis);border-radius:8px;overflow:hidden;max-width:100%}
+  .seg button{appearance:none;border:0;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;padding:6px 12px;cursor:pointer;white-space:nowrap;flex:1 1 auto}
+  .seg button:hover{background:var(--plane)}
+  .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+  .seg button:focus-visible{outline-offset:-3px}
+  .check{display:flex;align-items:center;gap:7px;font-size:14px;cursor:pointer}
+  input[type=checkbox]{width:16px;height:16px;accent-color:var(--ink);margin:0}
+  input[type=range]{accent-color:var(--ink);width:100%}
+  input[type=number]{font:inherit;font-variant-numeric:tabular-nums;padding:6px 8px;border:1px solid var(--axis);border-radius:7px;background:var(--bg);color:var(--ink);width:118px}
+  .money{position:relative}
+  .money::before{content:"$";position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--ink2)}
+  .money input{padding-left:20px}
+  .legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--ink2);margin-left:auto}
+  .legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .count{font-size:13px;color:var(--ink2)}
+
+  /* figures */
+  .headrow{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+  .headrow > div:first-child{flex:1 1 480px;min-width:0}
+  .tools{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;max-width:100%}
+  .figure{margin-top:14px}
+  .figure svg{display:block;max-width:100%;overflow:visible}
+  .tick{stroke:var(--axis);stroke-width:1}
+  .tick.major{stroke:var(--ink)}
+  .ruler{stroke:var(--ink);stroke-width:1.5}
+  .tlabel{fill:var(--ink2);font-size:12px;font-variant-numeric:tabular-nums}
+  .tlabel.strong{fill:var(--ink);font-weight:600}
+  .atitle{fill:var(--ink2);font-size:12px}
+  .grid{stroke:var(--grid);stroke-width:1}
+  .base{stroke:var(--axis);stroke-width:1}
+  .ref{stroke:var(--ink2);stroke-width:1.5;stroke-dasharray:6 4;fill:none}
+  .leader{stroke:var(--axis);stroke-width:1}
+  .conn{stroke:var(--axis);stroke-width:2;stroke-linecap:round}
+  .otick{stroke:var(--ink2);stroke-width:1.5}
+  .range{stroke:var(--ink2);stroke-width:2;stroke-linecap:round}
+  .rmed{stroke:var(--ink);stroke-width:3;stroke-linecap:round}
+  .sline{stroke:var(--ink);stroke-width:2;fill:none;stroke-linejoin:round;stroke-linecap:round}
+  .lab,.lab2{font-size:12px;paint-order:stroke;stroke:var(--bg);stroke-width:3.5px;stroke-linejoin:round}
+  .lab{fill:var(--ink)} .lab2{fill:var(--ink2)}
+  .lab.plain{stroke:none} .lab.bold{font-weight:650}
+  .m{stroke:var(--bg);stroke-width:2}
+  .g-downs26{fill:var(--s1)} .g-nearby26{fill:var(--s2)} .g-downs25{fill:var(--s3)} .g-subject{fill:var(--ink)} .g-offer{fill:var(--ink2)}
+  .askm{fill:var(--bg);stroke-width:2}
+  .k-downs26{stroke:var(--s1)} .k-nearby26{stroke:var(--s2)} .k-downs25{stroke:var(--s3)} .k-subject{stroke:var(--ink)}
+  .hit{fill:transparent;stroke:none}
+  .pt{outline:none;cursor:default}
+  .pt.hot .m,.pt:focus-visible .m{stroke:var(--ink)}
+  .pt.hot .barm,.pt:focus-visible .barm{opacity:.78}
+  .pt:focus-visible .hit,.hit:focus-visible{outline:none;stroke:var(--s1);stroke-width:2}
+  .handle{cursor:ew-resize;touch-action:none;outline:none}
+  .hline{stroke:var(--ink);stroke-width:2}
+  .hbead{fill:var(--ink);stroke:var(--bg);stroke-width:2}
+  .hflag{fill:var(--ink)}
+  .htext{fill:var(--bg);font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}
+  .handle:focus-visible .hflag{stroke:var(--s1);stroke-width:2.5}
+  .readout{font-size:17px;line-height:1.5;max-width:74ch;margin-top:8px}
+  .readout small{display:block;font-size:14px;color:var(--ink2);margin-top:6px}
+  .rates{display:grid;grid-template-columns:1fr 1fr;gap:16px 40px;margin-top:22px;padding:18px 20px 20px;background:var(--plane);border-radius:10px}
+  .rates p{grid-column:1/-1;color:var(--ink2);font-size:14px;max-width:86ch}
+  .rates label{display:block;font-size:14px}
+  .rates output{font-weight:650;font-variant-numeric:tabular-nums}
+  @media (max-width:640px){.rates{grid-template-columns:1fr}}
+  .note{color:var(--ink2);font-size:13px;margin-top:10px;max-width:90ch}
+  .empty{padding:36px 0;color:var(--ink2)}
+
+  /* tooltip */
+  #tip{position:fixed;left:0;top:0;z-index:30;pointer-events:none;background:var(--bg);color:var(--ink);border:1px solid var(--hair);border-radius:8px;padding:9px 12px;font-size:13px;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.16);max-width:290px;opacity:0;transition:opacity .08s}
+  #tip.on{opacity:1}
+  .tname{color:var(--ink2);margin-bottom:3px;display:flex;align-items:center;gap:7px}
+  .key{display:inline-block;width:12px;height:3px;border-radius:2px}
+  .trow b{font-weight:650;font-variant-numeric:tabular-nums}
+  .trow span{color:var(--ink2)}
+
+  /* table */
+  .tablewrap{overflow-x:auto;margin-top:16px;border-top:1.5px solid var(--ink)}
+  table{border-collapse:collapse;width:100%;min-width:940px;font-size:14px}
+  th,td{padding:9px 8px;text-align:right;border-bottom:1px solid var(--hair);white-space:nowrap;font-variant-numeric:tabular-nums}
+  th{font-weight:600;font-size:13px;line-height:1.25;color:var(--ink2);vertical-align:bottom;white-space:normal}
+  th button{text-align:inherit}
+  th.l,td.l{text-align:left}
+  th button{all:unset;cursor:pointer;display:inline-flex;gap:4px;align-items:baseline}
+  th button:hover{color:var(--ink)}
+  th button:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+  th[aria-sort] button{color:var(--ink)}
+  .arrow{font-size:10px;width:8px}
+  td.name{padding-left:0}
+  th.l{padding-left:0}
+  td.name b{font-weight:600;display:flex;align-items:center;gap:8px}
+  td.name small{color:var(--ink2);font-size:12.5px;display:block;margin-left:20px}
+  tr.subject td{background:var(--plane);font-weight:600}
+  tr.subject td.name small{margin-left:0;font-weight:400}
+  tr.off td{color:var(--ink2)}
+  tr.off td.name b{font-weight:400}
+  tr.hot td{background:var(--wash)}
+  .rowbtn{appearance:none;border:1px solid var(--axis);background:transparent;color:var(--ink);font:inherit;font-size:13px;border-radius:7px;padding:4px 10px;cursor:pointer}
+  .rowbtn:hover{background:var(--wash)}
+  tr.detail td{background:var(--plane);white-space:normal;text-align:left;padding:16px 20px 20px 44px;font-variant-numeric:normal}
+  .dgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px 44px;max-width:1040px}
+  .dgrid ul{margin:0;padding-left:18px}
+  .dgrid li{margin:3px 0}
+  .fields{display:flex;flex-wrap:wrap;gap:12px 18px;margin-bottom:12px}
+  .fields label{font-size:13px;color:var(--ink2);display:flex;flex-direction:column;gap:4px}
+  .math{font-size:13.5px;font-variant-numeric:tabular-nums}
+  .math b{font-weight:650}
+  .muted{color:var(--ink2)}
+
+  /* closing notes */
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:28px 56px;margin-top:16px}
+  .cols ul{margin:0;padding-left:18px;max-width:62ch}
+  .cols li{margin:7px 0}
+  @media (max-width:820px){.cols,.dgrid{grid-template-columns:1fr}}
+  footer{margin-top:44px;padding-top:14px;border-top:1px solid var(--hair);color:var(--ink2);font-size:13px;max-width:90ch}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <h1>1470 Highland Lake Dr</h1>
+    <p class="lede">Seven 2026 sales of similar homes near Lawrenceville, set against the $565,000 asking price. Drag the offer marker, choose which comps count, and change how square footage is valued.</p>
+    <dl class="facts">
+      <div><dt>Asking price, listed Nov 4, 2026</dt><dd>$565,000</dd></div>
+      <div><dt>Finished: 2,752 above grade, 1,480 basement</dt><dd>4,232 sq ft</dd></div>
+      <div><dt>On 0.36 acre, built 1998</dt><dd>5 bed, 3.5 bath</dd></div>
+      <div><dt>What the seller paid, June 2023</dt><dd>$567,000</dd></div>
+      <div><dt>First asking price, Dec 2025</dt><dd>$599,900</dd></div>
+      <div><dt>Redfin estimate, Dec 2026</dt><dd>$559,385</dd></div>
+    </dl>
+  </header>
+
+  <div class="bar" id="bar">
+    <div class="ctl"><span id="presetLabel">Comps</span>
+      <div class="seg" role="group" aria-labelledby="presetLabel" id="presets">
+        <button type="button" data-preset="all">All 2026 sales</button>
+        <button type="button" data-preset="downs">The Downs only</button>
+        <button type="button" data-preset="bsmt">Finished basements</button>
+      </div>
+    </div>
+    <label class="check"><input type="checkbox" id="add2025"> Add four 2025 sales in The Downs</label>
+    <label class="ctl"><span>Your offer</span><span class="money"><input type="number" id="offer" min="300000" max="900000" step="1000" inputmode="numeric"></span></label>
+    <div class="legend" id="legend" aria-label="Legend"></div>
+  </div>
+
+  <section aria-labelledby="h-line">
+    <div class="headrow">
+      <div>
+        <h2 id="h-line">Where an offer sits among the comps</h2>
+        <p class="sub">Each mark is one sale on a single price scale. Drag the offer marker, or focus it and use the arrow keys.</p>
+      </div>
+      <div class="tools">
+        <span class="count" id="count"></span>
+        <div class="seg" role="group" aria-label="Show comps" id="heroMode">
+          <button type="button" data-mode="sold">As sold</button>
+          <button type="button" data-mode="adj">Adjusted to this house</button>
+        </div>
+      </div>
+    </div>
+    <div class="figure" id="hero"><svg id="heroSvg" role="group" aria-label="Comparable sales on a price scale with the asking price and your offer"></svg></div>
+    <p class="readout" id="readout"></p>
+    <div class="rates">
+      <p>An adjusted price asks what each comp would have sold for at this home's size. It adds or subtracts the difference in above-grade and finished-basement square footage at the rates below, plus any amount you enter for that comp in the table. The rates are starting assumptions, not market facts.</p>
+      <label>Each above-grade sq ft is worth <output id="oAG"></output><input type="range" id="rateAG" min="0" max="150" step="5"></label>
+      <label>Each finished-basement sq ft is worth <output id="oBF"></output><input type="range" id="rateBF" min="0" max="100" step="5"></label>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-views">
+    <div class="headrow">
+      <div>
+        <h2 id="h-views">Four other ways to read the same sales</h2>
+        <p class="sub" id="viewSub"></p>
+      </div>
+      <div class="tools">
+        <div class="seg" role="group" aria-label="Size basis" id="basis">
+          <button type="button" data-basis="total">All finished sq ft</button>
+          <button type="button" data-basis="ag">Above grade only</button>
+        </div>
+        <div class="seg" role="group" aria-label="Chart" id="views">
+          <button type="button" data-view="size">Price vs size</button>
+          <button type="button" data-view="ppsf">Price per sq ft</button>
+          <button type="button" data-view="time">Over time</button>
+          <button type="button" data-view="ask">Asking vs sold</button>
+        </div>
+      </div>
+    </div>
+    <div class="figure" id="chart"></div>
+    <p class="note" id="chartNote"></p>
+  </section>
+
+  <section aria-labelledby="h-table">
+    <h2 id="h-table">Every comp, in one table</h2>
+    <p class="sub">Untick a row to drop it from the charts and the adjusted range. Open a row for its notes, its source, and your own adjustments. Click a column heading to sort.</p>
+    <div class="tablewrap"><table id="table"></table></div>
+  </section>
+
+  <section aria-labelledby="h-notes">
+    <h2 id="h-notes">Before you rely on this</h2>
+    <div class="cols">
+      <div>
+        <h3>Check before you offer</h3>
+        <ul>
+          <li>Square footage is inconsistent across listings: 2,752 or 2,966 above grade, 4,232 or 4,742 in total, and 4,451 above grade in public records. Ask how the listing agent measured it.</li>
+          <li>The MLS shows 5 bedrooms. Some sites show 7 by counting two basement rooms.</li>
+          <li>A pre-listing inspection report exists. Ask for it, mainly for the ages of the roof, HVAC and water heater.</li>
+          <li>The 2025 tax bill was $10,047 on an assessed value of $274,960, which implies a county value near $687,000. Ask the Gwinnett County Tax Assessor how a lower purchase price and a homestead exemption would change it.</li>
+          <li>1425 Highland Lake Dr is a public-record sale with no MLS listing found, so it may not reflect an open-market price.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>About these numbers</h3>
+        <ul>
+          <li>Gathered on Dec 19, 2026 from public listing sites, not from the MLS. Where sites disagree, the row's notes say so.</li>
+          <li>Adjusted prices are arithmetic on the rates you set. They are a way to compare sales, not an appraisal.</li>
+          <li>Market backdrop: across ZIP 30045 in November 2026, homes sold for 98.4% of asking after 75 days on average (Redfin). The Downs' 12-month median sale price was $495,000, down 13.9% from a year earlier.</li>
+          <li>The first listing ran from Dec 7, 2025 and was last seen active in late February 2026. Its end date isn't in the sources.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>A comparison tool built from public listing data. It is not an appraisal and not advice from a licensed agent. Confirm closing prices and seller concessions with your agent's MLS report before you make an offer.</footer>
+</div>
+<div id="tip" role="status" aria-live="off"></div>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- data ---------- */
+const TODAY = '2026-12-19';
+const S = {
+  name:'1470 Highland Lake Dr', ask:565000, listed:'2026-11-04',
+  ag:2752, bf:1480, beds:5, baths:3.5, lot:0.36, built:1998,
+  firstAsk:599900, firstListed:'2025-12-07', cut:594900, cutDate:'2026-01-21', lastSeen:'2026-02-28',
+  tax2025:10047, assessed2025:274960,
+  url:'https://www.homes.com/property/1470-highland-lake-dr-lawrenceville-ga/yswj7p9q50jq6/'
+};
+const GROUPS = {
+  downs26:{label:'The Downs, 2026', color:'--s1'},
+  nearby26:{label:'Nearby subdivisions, 2026', color:'--s2'},
+  downs25:{label:'The Downs, 2025', color:'--s3'}
+};
+const COMPS = [
+  {id:'bonniebrook', name:'989 Bonniebrook Trl', short:'989 Bonniebrook', area:'The Downs', group:'downs26',
+   sold:535000, date:'2026-05-13', ask:549000, askOrig:549000, beds:5, baths:3.5, ag:4011, bf:0, lot:0.37, built:2000,
+   notes:['Listed Apr 23, 2026 at $549,000 and sold 3% under asking.',
+          'Closing date is May 13 on Redfin and Trulia, Apr 29 on one MLS feed.',
+          'The listing describes the daylight basement as unfinished, so all 4,011 sq ft is treated as above grade. Not confirmed.',
+          'Primary bedroom on the main level, like 1470.'],
+   url:'https://www.exprealty.com/lawrenceville-ga-real-estate/the-downs/989-bonniebrook-trl'},
+  {id:'chadwick972', name:'972 Chadwick Park Dr', short:'972 Chadwick Park', area:'The Downs', group:'downs26', finBsmt:true,
+   sold:495000, date:'2026-06-02', ask:515000, askOrig:515000, beds:5, baths:3.5, ag:2499, bf:1601, lot:null, built:null,
+   notes:['Ranch with a newly finished basement: a bedroom, a bath, a second kitchen and a bar.',
+          'About 4,100 sq ft per the listing and 2,499 above grade per public records, so the basement figure here is derived.',
+          'Lot size and year built were not in the sources.'],
+   url:'https://www.homesbymarco.com/subdivisions/the-downs-in-lawrenceville-ga'},
+  {id:'highland1425', name:'1425 Highland Lake Dr', short:'1425 Highland Lake', area:'The Downs', group:'downs26', finBsmt:true,
+   sold:600000, date:'2026-04-08', ask:null, askOrig:null, beds:4, baths:4.5, ag:3241, bf:2168, lot:0.36, built:1999,
+   notes:['Same street as 1470.',
+          'Public-record sale with no MLS listing found, so it may not have been openly marketed.',
+          '5,409 sq ft in total, including a 2,168 sq ft finished basement.'],
+   url:'https://www.redfin.com/GA/Lawrenceville/1425-Highland-Lake-Dr-30045/home/24896880'},
+  {id:'dayspring', name:'1331 Dayspring Trce', short:'1331 Dayspring', area:'Knollwood Lakes', group:'nearby26',
+   sold:550000, date:'2026-12-07', ask:550000, askOrig:579900, beds:4, baths:3.5, ag:3078, bf:0, lot:0.26, built:2000,
+   notes:['Same school cluster as 1470: Pharr Elementary, Couch Middle, Grayson High.',
+          'First asked $579,900 in March 2026 and cut to $550,000 in June. On and off the market since 2024.',
+          'Full daylight basement, unfinished.',
+          'Updated HVAC, water heater, rear windows and kitchen appliances.'],
+   url:'https://www.redfin.com/GA/Lawrenceville/1331-Dayspring-Trce-30045/home/25049680'},
+  {id:'woodiris', name:'1249 Wood Iris Ln', short:'1249 Wood Iris', area:'Knollwood Lakes', group:'nearby26',
+   sold:524900, date:'2026-10-14', ask:524900, askOrig:465000, beds:5, baths:4, ag:2602, bf:600, lot:0.26, built:2000,
+   notes:['Same school cluster as 1470.',
+          'Investor-owned renovation: new roof, paint, carpet and remodeled baths in 2026.',
+          'Listed Aug 24 at $465,000, raised to $524,900 on Sep 4, and sold at that price.',
+          'The listing counts 600 sq ft below grade as finished but also calls the basement unfinished.',
+          'On a septic tank.'],
+   url:'https://www.coldwellbankerhomes.com/ga/lawrenceville/1249-wood-iris-ln/pid_73237212/'},
+  {id:'mckinley', name:'1390 Mount McKinley Dr', short:'1390 Mt McKinley', area:'Wellington Walk, Grayson', group:'nearby26', finBsmt:true,
+   sold:562000, date:'2026-09-02', ask:589000, askOrig:589000, beds:4, baths:4.5, ag:null, bf:null, total:4631, lot:0.34, built:null,
+   notes:['In Grayson, ZIP 30017.',
+          '4,631 sq ft across three levels. The split between above grade and basement was not in the sources. Enter it under your adjustments to give this comp an adjusted price.'],
+   url:'https://orchard.com/homes/details/1390-mount-mckinley-dr-grayson-ga-30017'},
+  {id:'martinfield', name:'915 Martin Field Dr', short:'915 Martin Field', area:'St Martin', group:'nearby26',
+   sold:515000, date:'2026-07-24', ask:519900, askOrig:519900, beds:5, baths:4, ag:3517, bf:0, lot:0.28, built:2001,
+   notes:['No basement.',
+          'Closing date is Jul 24 on one Redfin page and Jul 16 on another.'],
+   url:'https://inservice.exprealty.com/lawrenceville-ga-real-estate/915-martin-field-dr'},
+  {id:'highland1380', name:'1380 Highland Lake Dr', short:'1380 Highland Lake', area:'The Downs', group:'downs25',
+   sold:645000, date:'2025-08-15', ask:null, askOrig:null, beds:4, baths:4, ag:null, bf:null, total:4255, lot:null, built:1999,
+   notes:['Same street as 1470. The square-footage split and asking price were not in the sources.'],
+   url:'https://www.trulia.com/home/1380-highland-lake-dr-lawrenceville-ga-30045-14718403'},
+  {id:'highland1490', name:'1490 Highland Lake Dr', short:'1490 Highland Lake', area:'The Downs', group:'downs25',
+   sold:575000, date:'2025-05-30', ask:null, askOrig:null, beds:6, baths:4, ag:null, bf:null, total:3799, lot:0.48, built:null,
+   notes:['Two doors from 1470, on a larger 0.48 acre lot. The square-footage split and asking price were not in the sources.'],
+   url:'https://www.compass.com/homedetails/1490-Highland-Lake-Dr-Lawrenceville-GA-30045/ROOKQ_pid/'},
+  {id:'berryman', name:'891 Berryman Pl', short:'891 Berryman', area:'The Downs', group:'downs25',
+   sold:570000, date:'2025-07-10', ask:null, askOrig:null, beds:4, baths:3.5, ag:null, bf:null, total:3020, lot:null, built:null,
+   notes:['The square-footage split and asking price were not in the sources.'],
+   url:'https://www.redfin.com/GA/Lawrenceville/891-Berryman-Pl-30045/home/25108726'},
+  {id:'chadwick941', name:'941 Chadwick Park Dr', short:'941 Chadwick Park', area:'The Downs', group:'downs25',
+   sold:494000, date:'2025-12-02', ask:null, askOrig:null, beds:4, baths:4, ag:null, bf:null, total:3656, lot:0.35, built:1997,
+   notes:['Sold after 456 days on the market.',
+          'Daylight basement with a finished area whose size is not stated.'],
+   url:'https://kellerwilliamsatlantaperimeter.yourkwoffice.com/sq/property/941-CHADWICK-PARK-Drive-Lawrenceville-GA-30045/2031690566773198'}
+];
+COMPS.forEach(c => { c.other = 0; });
+
+/* ---------- state ---------- */
+const state = { preset:'all', add2025:false, on:{}, offer:535000, rateAG:60, rateBF:30,
+                heroMode:'sold', view:'size', basis:'total', sort:{key:'date',dir:-1},
+                open:new Set(), dragging:false, frozen:null };
+
+function applyPreset(){
+  for (const c of COMPS){
+    if (c.group === 'downs25'){ state.on[c.id] = state.add2025; continue; }
+    if (state.preset === 'all') state.on[c.id] = true;
+    else if (state.preset === 'downs') state.on[c.id] = c.group === 'downs26';
+    else if (state.preset === 'bsmt') state.on[c.id] = !!c.finBsmt;
+  }
+}
+
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const NS = 'http://www.w3.org/2000/svg';
+function svg(tag, attrs = {}, ...kids){
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) if (attrs[k] != null) e.setAttribute(k, attrs[k]);
+  kids.flat().forEach(k => { if (k != null) e.append(k); });
+  return e;
+}
+function h(tag, attrs = {}, ...kids){
+  const e = document.createElement(tag);
+  for (const k in attrs){
+    const v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'text') e.textContent = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  kids.flat().forEach(k => { if (k != null) e.append(k); });
+  return e;
+}
+const fmt$ = n => (n < 0 ? '\u2212$' : '$') + Math.abs(Math.round(n)).toLocaleString('en-US');
+const fmtK = n => '$' + Math.round(n / 1000) + 'K';
+const fmtN = n => Math.round(n).toLocaleString('en-US');
+const pct = (x, d = 1) => (x * 100).toFixed(d) + '%';
+const signed = n => (n >= 0 ? '+' : '\u2212') + '$' + Math.abs(Math.round(n)).toLocaleString('en-US');
+const D = iso => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10));
+const fmtDate = iso => new Date(D(iso)).toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric', timeZone:'UTC'});
+const total = c => c.ag != null ? c.ag + c.bf : c.total;
+const adj = c => c.ag == null ? null : c.sold + (S.ag - c.ag) * state.rateAG + (S.bf - c.bf) * state.rateBF + (c.other || 0);
+const ratio = c => c.ask ? c.sold / c.ask : null;
+const median = a => { const s = [...a].sort((p, q) => p - q), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : null; };
+function stats(){
+  const inc = COMPS.filter(c => state.on[c.id]);
+  const adjC = inc.filter(c => c.ag != null);
+  const adjVals = adjC.map(adj);
+  return { inc, adjC, adjVals, lo: adjVals.length ? Math.min(...adjVals) : null, hi: adjVals.length ? Math.max(...adjVals) : null, med: median(adjVals) };
+}
+function lin(d0, d1, r0, r1){
+  const f = v => r0 + (v - d0) / (d1 - d0) * (r1 - r0);
+  f.inv = p => d0 + (p - r0) / (r1 - r0) * (d1 - d0);
+  return f;
+}
+function ticks(lo, hi, step){ const out = []; for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + 1e-6; v += step) out.push(v); return out; }
+function niceStep(span, target){
+  const raw = Math.max(span, 1e-9) / target, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p;
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p;
+}
+const tw = (s, px = 6.5) => s.length * px + 4;
+function placer(){
+  const boxes = [];
+  const hit = (x, y, w, hh) => boxes.some(o => !(x + w < o[0] || o[0] + o[2] < x || y + hh < o[1] || o[1] + o[3] < y));
+  return { free:(x, y, w, hh) => !hit(x, y, w, hh), add:(x, y, w, hh) => { boxes.push([x, y, w, hh]); } };
+}
+function mark(group, x, y, r = 6){
+  if (group === 'nearby26') return svg('rect', {x:x - r + .5, y:y - r + .5, width:2 * r - 1, height:2 * r - 1, rx:2});
+  if (group === 'downs25') return svg('path', {d:`M${x},${y - r - 1}L${x + r + 1},${y + r - 1}L${x - r - 1},${y + r - 1}Z`});
+  if (group === 'subject' || group === 'offer') return svg('path', {d:`M${x},${y - r - 2}L${x + r + 2},${y}L${x},${y + r + 2}L${x - r - 2},${y}Z`});
+  return svg('circle', {cx:x, cy:y, r});
+}
+
+/* ---------- tooltip ---------- */
+const tip = $('#tip');
+function tipFill(d){
+  tip.replaceChildren();
+  const head = h('div', {class:'tname'});
+  if (d.color) head.append(h('i', {class:'key', style:`background:var(${d.color})`}));
+  head.append(document.createTextNode(d.name));
+  tip.append(head);
+  for (const [val, lab] of d.rows){
+    const r = h('div', {class:'trow'}, h('b', {text:val}));
+    if (lab) r.append(h('span', {text:' ' + lab}));
+    tip.append(r);
+  }
+}
+function tipAt(x, y){
+  tip.classList.add('on');
+  const r = tip.getBoundingClientRect();
+  let L = x + 14, T = y + 14;
+  if (L + r.width > innerWidth - 8) L = x - r.width - 14;
+  if (L < 8) L = 8;
+  if (T + r.height > innerHeight - 8) T = y - r.height - 14;
+  if (T < 8) T = 8;
+  tip.style.left = L + 'px'; tip.style.top = T + 'px';
+}
+const tipHide = () => tip.classList.remove('on');
+function hot(id, on){ document.querySelectorAll(`[data-id="${id}"]`).forEach(n => n.classList.toggle('hot', on)); }
+function bindTip(node, get, id){
+  node.addEventListener('pointerenter', e => { tipFill(get()); tipAt(e.clientX, e.clientY); if (id) hot(id, true); });
+  node.addEventListener('pointermove', e => tipAt(e.clientX, e.clientY));
+  node.addEventListener('pointerleave', () => { tipHide(); if (id) hot(id, false); });
+  node.addEventListener('focus', () => { tipFill(get()); const r = node.getBoundingClientRect(); tipAt(r.left + r.width / 2, r.top + r.height / 2); if (id) hot(id, true); });
+  node.addEventListener('blur', () => { tipHide(); if (id) hot(id, false); });
+}
+function compTip(c){
+  const t = total(c), a = adj(c);
+  const rows = [[fmt$(c.sold), 'sold ' + fmtDate(c.date)],
+                [fmtN(t) + ' sq ft', 'finished' + (c.ag != null ? `, ${fmtN(c.ag)} above grade` : '')],
+                ['$' + Math.round(c.sold / t), 'per finished sq ft']];
+  rows.push(a != null ? [fmt$(a), 'adjusted to 1470'] : ['No adjusted price', 'until a sq ft split is added']);
+  return { name:`${c.name}, ${c.area}`, color:GROUPS[c.group].color, rows };
+}
+function subjectTip(){
+  const t = S.ag + S.bf;
+  return { name:S.name, color:'--ink', rows:[[fmt$(S.ask), 'asking'], [fmtN(t) + ' sq ft', `finished, ${fmtN(S.ag)} above grade`], ['$' + Math.round(S.ask / t), 'per finished sq ft at asking'], [fmt$(state.offer), 'your offer']] };
+}
+function point(c, x, y, get){
+  const g = svg('g', {'data-id':c.id, class:'pt', tabindex:0, role:'img', 'aria-label':`${c.name}, sold ${fmt$(c.sold)} on ${fmtDate(c.date)}`});
+  const m = mark(c.group, x, y); m.setAttribute('class', `m g-${c.group}`);
+  g.append(m, svg('circle', {cx:x, cy:y, r:14, class:'hit'}));
+  bindTip(g, get || (() => compTip(c)), c.id);
+  return g;
+}
+
+/* ---------- the price line ---------- */
+const heroSvg = $('#heroSvg');
+const heroLayer = svg('g');
+let heroX = lin(460000, 660000, 24, 800);
+const handle = (() => {
+  const g = svg('g', {class:'handle', tabindex:0, role:'slider', 'aria-label':'Your offer', 'aria-valuemin':300000, 'aria-valuemax':900000});
+  const bead = svg('circle', {cx:0, cy:136, r:6, class:'hbead'});
+  const flag = svg('rect', {y:4, height:22, rx:5, class:'hflag'});
+  const text = svg('text', {y:19.5, class:'htext', 'text-anchor':'middle'});
+  const grab = svg('rect', {x:-16, y:0, width:32, height:218, class:'hit'});
+  g.append(grab, bead, flag, text);
+  g.addEventListener('pointerdown', e => { e.preventDefault(); g.setPointerCapture(e.pointerId); state.dragging = true; tipHide(); g.focus({preventScroll:true}); });
+  g.addEventListener('pointermove', e => {
+    if (!state.dragging) return;
+    const r = heroSvg.getBoundingClientRect();
+    const [lo, hi] = state.frozen;
+    const v = Math.min(hi, Math.max(lo, heroX.inv(e.clientX - r.left)));
+    setOffer(Math.round(v / 1000) * 1000, true);
+  });
+  const end = () => { if (!state.dragging) return; state.dragging = false; update(); };
+  g.addEventListener('pointerup', end);
+  g.addEventListener('pointercancel', end);
+  g.addEventListener('keydown', e => {
+    const step = e.shiftKey ? 5000 : 1000;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown'){ setOffer(state.offer - step); e.preventDefault(); }
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowUp'){ setOffer(state.offer + step); e.preventDefault(); }
+  });
+  return { g, flag, text };
+})();
+const handleLine = svg('line', {y1:26, y2:214, class:'hline'});
+heroSvg.append(handleLine, heroLayer, handle.g);
+
+function setOffer(v, fromDrag){
+  if (!isFinite(v)) return;
+  state.offer = Math.min(900000, Math.max(300000, Math.round(v)));
+  if (document.activeElement !== $('#offer')) $('#offer').value = state.offer;
+  if (fromDrag){ renderHero(); renderReadout(); renderChart(); } else update();
+}
+
+function renderHero(){
+  const W = Math.max(320, $('#hero').clientWidth), H = 238;
+  heroSvg.setAttribute('viewBox', `0 0 ${W} ${H}`); heroSvg.setAttribute('width', W); heroSvg.setAttribute('height', H);
+  const st = stats(), L = heroLayer; L.replaceChildren();
+  const pts = st.inc.map(c => ({c, v: state.heroMode === 'adj' ? adj(c) : c.sold})).filter(p => p.v != null);
+  let lo, hi;
+  if (state.dragging && state.frozen) [lo, hi] = state.frozen;
+  else {
+    const vals = pts.map(p => p.v).concat(st.adjVals, [S.ask, state.offer]);
+    lo = Math.min(460000, Math.floor((Math.min(...vals) - 12000) / 20000) * 20000);
+    hi = Math.max(660000, Math.ceil((Math.max(...vals) + 12000) / 20000) * 20000);
+    state.frozen = [lo, hi];
+  }
+  const x = lin(lo, hi, 24, W - 24); heroX = x;
+  const yAxis = 136, yDot = 116, yR = 196;
+
+  // ruler
+  const px20 = x(lo + 20000) - x(lo);
+  const labStep = px20 >= 58 ? 20000 : px20 >= 29 ? 40000 : px20 >= 12 ? 100000 : 200000;
+  const minor = px20 / 4 >= 6 ? 5000 : px20 / 2 >= 6 ? 10000 : 20000;
+  for (let v = lo; v <= hi + 1; v += minor){
+    const major = v % labStep === 0, mid = v % 10000 === 0;
+    L.append(svg('line', {x1:x(v), x2:x(v), y1:yAxis, y2:yAxis + (major ? 12 : mid ? 8 : 5), class:'tick' + (major ? ' major' : '')}));
+    if (major) L.append(svg('text', {x:x(v), y:yAxis + 28, 'text-anchor':'middle', class:'tlabel'}, fmtK(v)));
+  }
+  L.append(svg('line', {x1:x(lo), x2:x(hi), y1:yAxis, y2:yAxis, class:'ruler'}));
+
+  // asking price
+  const P = placer();
+  const xa = x(S.ask), askLab = `Asking ${fmt$(S.ask)}`, askRight = xa + 8 + tw(askLab) < W - 2;
+  L.append(svg('line', {x1:xa, x2:xa, y1:50, y2:214, class:'ref'}));
+  L.append(svg('text', {x:askRight ? xa + 7 : xa - 7, y:46, 'text-anchor':askRight ? 'start' : 'end', class:'lab2'}, askLab));
+  P.add(askRight ? xa + 5 : xa - 7 - tw(askLab), 34, tw(askLab) + 4, 16);
+
+  // comps, dodged where they would overlap
+  pts.sort((a, b) => a.v - b.v);
+  const rows = []; let maxRow = 0;
+  for (const p of pts){
+    p.x = x(p.v); let r = 0;
+    while (rows[r] != null && p.x - rows[r] < 15) r++;
+    rows[r] = p.x; p.y = yDot - r * 15; maxRow = Math.max(maxRow, r);
+  }
+  if (W >= 620){
+    const base = yDot - maxRow * 15 - 13;
+    for (const p of pts){
+      const t = p.c.short, w = tw(t);
+      const tries = [];
+      for (const off of [w / 2, 12, w - 12]) for (let tier = 0; tier < 3; tier++) tries.push([tier, Math.min(Math.max(p.x - off, 2), W - 2 - w)]);
+      for (const [tier, lx] of tries){
+        const by = base - tier * 16, lh = (p.y - 9) - (by + 3);
+        if (!P.free(lx, by - 11, w, 14)) continue;
+        if (lh > 4 && !P.free(p.x - 1, by + 3, 2, lh)) continue;
+        P.add(lx, by - 11, w, 14);
+        if (lh > 4){ P.add(p.x - 1, by + 3, 2, lh); L.append(svg('line', {x1:p.x, x2:p.x, y1:by + 4, y2:p.y - 9, class:'leader'})); }
+        L.append(svg('text', {x:lx + w / 2, y:by, 'text-anchor':'middle', class:'lab'}, t));
+        break;
+      }
+    }
+  }
+  for (const p of pts){
+    L.append(point(p.c, p.x, p.y, state.heroMode === 'adj'
+      ? () => { const d = compTip(p.c); d.rows = [[fmt$(adj(p.c)), 'adjusted to 1470'], [fmt$(p.c.sold), 'sold ' + fmtDate(p.c.date)], [signed(adj(p.c) - p.c.sold), 'adjustment']]; return d; }
+      : null));
+  }
+
+  // range of adjusted prices
+  if (st.adjVals.length){
+    const xl = x(st.lo), xh = x(st.hi), xm = x(st.med);
+    if (st.adjVals.length > 1){
+      L.append(svg('line', {x1:xl, x2:xh, y1:yR, y2:yR, class:'range'}),
+               svg('line', {x1:xl, x2:xl, y1:yR - 5, y2:yR + 5, class:'range'}),
+               svg('line', {x1:xh, x2:xh, y1:yR - 5, y2:yR + 5, class:'range'}));
+      const lowT = fmtK(st.lo), highT = fmtK(st.hi);
+      if (xl - 8 - tw(lowT) > 0) L.append(svg('text', {x:xl - 8, y:yR + 4, 'text-anchor':'end', class:'lab2'}, lowT));
+      if (xh + 8 + tw(highT) < W) L.append(svg('text', {x:xh + 8, y:yR + 4, 'text-anchor':'start', class:'lab2'}, highT));
+    }
+    L.append(svg('line', {x1:xm, x2:xm, y1:yR - 8, y2:yR + 8, class:'rmed'}));
+    const medT = `Adjusted median ${fmtK(st.med)}`, mw = tw(medT, 6.8);
+    L.append(svg('text', {x:Math.min(Math.max(xm, mw / 2 + 2), W - mw / 2 - 2), y:yR + 28, 'text-anchor':'middle', class:'lab bold'}, medT));
+    const band = svg('rect', {x:Math.min(xl, xm) - 8, y:yR - 12, width:Math.max(xh - xl, 0) + 16, height:24, class:'hit', tabindex:0, role:'img',
+      'aria-label':`Adjusted prices of ${st.adjVals.length} comps run from ${fmt$(st.lo)} to ${fmt$(st.hi)}, median ${fmt$(st.med)}`});
+    bindTip(band, () => ({ name:`${st.adjVals.length} comp${st.adjVals.length > 1 ? 's' : ''} adjusted to 1470`, rows:[[fmt$(st.med), 'median'], [fmt$(st.lo), 'lowest'], [fmt$(st.hi), 'highest']] }));
+    L.append(band);
+  } else {
+    L.append(svg('text', {x:24, y:yR + 4, class:'lab2'}, 'No ticked comp has a square-footage split, so there is no adjusted range.'));
+  }
+
+  // offer marker
+  const xo = x(Math.min(hi, Math.max(lo, state.offer)));
+  handle.g.setAttribute('transform', `translate(${xo},0)`);
+  handleLine.setAttribute('x1', xo); handleLine.setAttribute('x2', xo);
+  const t = `Your offer ${fmt$(state.offer)}`; handle.text.textContent = t;
+  const w = tw(t, 7.4) + 16; let fx = -w / 2;
+  if (xo + fx < 2) fx = 2 - xo;
+  if (xo + fx + w > W - 2) fx = W - 2 - w - xo;
+  handle.flag.setAttribute('x', fx); handle.flag.setAttribute('width', w); handle.text.setAttribute('x', fx + w / 2);
+  handle.g.setAttribute('aria-valuenow', state.offer); handle.g.setAttribute('aria-valuetext', fmt$(state.offer));
+}
+
+function renderReadout(){
+  const st = stats(), el = $('#readout'), o = state.offer, d = o / S.ask - 1;
+  el.replaceChildren();
+  const b = t => h('strong', {text:t});
+  el.append('At ', b(fmt$(o)), ' you would be ',
+    b(Math.abs(d) < 0.0005 ? 'at the asking price' : `${pct(Math.abs(d))} ${d < 0 ? 'under' : 'over'} asking`),
+    ', paying ', b('$' + Math.round(o / (S.ag + S.bf)) + ' per finished sq ft'), '. ');
+  if (st.adjVals.length){
+    const above = st.adjVals.filter(v => o > v).length, n = st.adjVals.length, gap = o - st.med;
+    el.append(`That is above the adjusted price of ${above} of the ${n} comp${n > 1 ? 's' : ''} in play and `,
+      b(Math.abs(gap) < 500 ? 'level with their median' : `${fmt$(Math.abs(gap))} ${gap > 0 ? 'above' : 'below'} their median`), ` (${fmt$(st.med)}).`);
+  } else el.append('Tick a comp with a square-footage split to compare this with adjusted prices.');
+  const tax = o * 0.4 * (S.tax2025 / S.assessed2025);
+  el.append(h('small', {text:`Rough county tax if the home were assessed at that price: about ${fmt$(Math.round(tax / 100) * 100)} a year before any homestead exemption. The 2025 bill was ${fmt$(S.tax2025)}.`}));
+}
+
+/* ---------- the four views ---------- */
+const VIEW_SUB = {
+  size:'Bigger homes should cost more. A comp below and to the right of 1470 sold for less while offering more space.',
+  ppsf:'Sold price divided by size. Switch the size basis to see how much the basement changes the picture.',
+  time:'When each comp closed, with the path of 1470\u2019s own asking price.',
+  ask:'How far below the asking price each comp closed, next to the discount your offer would be.'
+};
+function plot(host, W, H, label){ const s = svg('svg', {viewBox:`0 0 ${W} ${H}`, width:W, height:H, role:'group', 'aria-label':label}); host.append(s); return s; }
+function offerRef(s, P, x0, x1, y){
+  const t = `Your offer ${fmt$(state.offer)}`, w = tw(t);
+  s.append(svg('line', {x1:x0, x2:x1, y1:y, y2:y, class:'ref'}));
+  P.add(x0, y - 3, x1 - x0, 6);
+  const opts = [[x1 - w, y - 8], [x1 - w, y + 17], [x0 + 4, y - 8], [x0 + 4, y + 17]];
+  const o = opts.find(([lx, ly]) => P.free(lx, ly - 11, w, 13)) || opts[0];
+  P.add(o[0], o[1] - 11, w, 13);
+  return svg('text', {x:o[0], y:o[1], class:'lab2'}, t);
+}
+function labelPoints(s, P, items){
+  for (const it of items) P.add(it.x - 8, it.y - 8, 16, 16);
+  for (const it of items){
+    const w = tw(it.t);
+    const mid = Math.min(Math.max(it.x - w / 2, it.min), it.max - w);
+    const opts = [[it.x + 11, it.y + 4], [it.x - 11 - w, it.y + 4], [mid, it.y - 13], [mid, it.y + 22]];
+    for (const [bx, ty] of opts){
+      if (bx < it.min || bx + w > it.max) continue;
+      if (!P.free(bx, ty - 11, w, 14)) continue;
+      P.add(bx, ty - 11, w, 14);
+      s.append(svg('text', {x:bx + 2, y:ty, class:'lab' + (it.bold ? ' bold' : '')}, it.t));
+      break;
+    }
+  }
+}
+function priceAxisY(s, W, H, m, y, y0, y1, step){
+  for (const v of ticks(y0, y1, step)){
+    s.append(svg('line', {x1:m.l, x2:W - m.r, y1:y(v), y2:y(v), class:v === y0 ? 'base' : 'grid'}),
+             svg('text', {x:m.l - 8, y:y(v) + 4, 'text-anchor':'end', class:'tlabel'}, fmtK(v)));
+  }
+}
+function names(list){ return list.map(c => c.name).join(', '); }
+
+function chartSize(host, W, st, note){
+  const useAG = state.basis === 'ag', size = c => useAG ? c.ag : total(c);
+  const pts = st.inc.filter(c => size(c) != null), miss = st.inc.filter(c => size(c) == null);
+  const sSize = useAG ? S.ag : S.ag + S.bf;
+  const H = 420, m = {l:58, r:22, t:30, b:52};
+  const xs = pts.map(size).concat(sSize), ys = pts.map(c => c.sold).concat(S.ask, state.offer);
+  const xst = niceStep((Math.max(...xs) - Math.min(...xs)) || 1000, W < 600 ? 3 : 6);
+  const x0 = Math.floor((Math.min(...xs) - xst * .3) / xst) * xst, x1 = Math.ceil((Math.max(...xs) + xst * .3) / xst) * xst;
+  const yst = niceStep((Math.max(...ys) - Math.min(...ys)) || 50000, 5);
+  const y0 = Math.floor((Math.min(...ys) - yst * .3) / yst) * yst, y1 = Math.ceil((Math.max(...ys) + yst * .3) / yst) * yst;
+  const x = lin(x0, x1, m.l, W - m.r), y = lin(y0, y1, H - m.b, m.t);
+  const s = plot(host, W, H, 'Sold price against size');
+  priceAxisY(s, W, H, m, y, y0, y1, yst);
+  const xskip = Math.max(1, Math.ceil(46 / (x(x0 + xst) - x(x0))));
+  ticks(x0, x1, xst).forEach((v, i) => {
+    s.append(svg('line', {x1:x(v), x2:x(v), y1:H - m.b, y2:H - m.b + 5, class:'base'}));
+    if (i % xskip === 0) s.append(svg('text', {x:x(v), y:H - m.b + 20, 'text-anchor':'middle', class:'tlabel'}, fmtN(v)));
+  });
+  s.append(svg('text', {x:m.l, y:14, class:'atitle'}, 'Sold price'),
+           svg('text', {x:(m.l + W - m.r) / 2, y:H - 8, 'text-anchor':'middle', class:'atitle'}, useAG ? 'Above-grade sq ft' : 'Finished sq ft, basement included'));
+  const P = placer();
+  const items = [{x:x(sSize), y:y(S.ask), t:'1470 at asking', bold:true, min:m.l, max:W - 2}];
+  for (const c of pts) items.push({x:x(size(c)), y:y(c.sold), t:c.short, min:m.l, max:W - 2});
+  for (const it of items) P.add(it.x - 8, it.y - 8, 16, 16);
+  const refLabel = offerRef(s, P, m.l, W - m.r, y(state.offer));
+  labelPoints(s, P, items);
+  s.append(refLabel);
+  for (const c of pts) s.append(point(c, x(size(c)), y(c.sold)));
+  const sg = svg('g', {'data-id':'subject', class:'pt', tabindex:0, role:'img', 'aria-label':`1470 Highland Lake Dr, asking ${fmt$(S.ask)}`});
+  const sm = mark('subject', x(sSize), y(S.ask)); sm.setAttribute('class', 'm g-subject');
+  sg.append(sm, svg('circle', {cx:x(sSize), cy:y(S.ask), r:14, class:'hit'}));
+  bindTip(sg, subjectTip, 'subject'); s.append(sg);
+  if (miss.length) note.textContent = `Not shown, because the sources give no above-grade figure: ${names(miss)}. You can add one in the table.`;
+}
+
+function chartPpsf(host, W, st, note){
+  const useAG = state.basis === 'ag', size = c => useAG ? c.ag : total(c), sSize = useAG ? S.ag : S.ag + S.bf;
+  const unit = useAG ? 'per above-grade sq ft' : 'per finished sq ft';
+  const rows = st.inc.map(c => ({c, id:c.id, label:c.short, cls:'g-' + c.group, v:size(c) != null ? c.sold / size(c) : null}));
+  rows.push({id:'subject', label:'1470 at asking', cls:'g-subject', v:S.ask / sSize, price:S.ask, bold:true},
+            {id:'offer', label:'1470 at your offer', cls:'g-offer', v:state.offer / sSize, price:state.offer, bold:true});
+  rows.sort((a, b) => (b.v == null ? -1 : b.v) - (a.v == null ? -1 : a.v));
+  const rh = 34, th = 14, m = {l:Math.min(148, W * .42), r:52, t:8, b:46}, H = m.t + rows.length * rh + m.b;
+  const vmax = Math.max(...rows.map(r => r.v || 0)), stp = niceStep(vmax, W < 600 ? 4 : 6), x1 = Math.ceil(vmax / stp) * stp;
+  const x = lin(0, x1, m.l, W - m.r);
+  const s = plot(host, W, H, 'Sold price ' + unit);
+  const skip = Math.max(1, Math.ceil(40 / (x(stp) - x(0))));
+  ticks(0, x1, stp).forEach((v, i) => {
+    s.append(svg('line', {x1:x(v), x2:x(v), y1:m.t, y2:H - m.b, class:v === 0 ? 'base' : 'grid'}));
+    if (i % skip === 0) s.append(svg('text', {x:x(v), y:H - m.b + 18, 'text-anchor':'middle', class:'tlabel'}, '$' + v));
+  });
+  s.append(svg('text', {x:(m.l + W - m.r) / 2, y:H - 8, 'text-anchor':'middle', class:'atitle'}, 'Sold price ' + unit));
+  rows.forEach((r, i) => {
+    const yc = m.t + i * rh + rh / 2, yt = yc - th / 2;
+    const g = svg('g', {'data-id':r.id, class:'pt', tabindex:0, role:'img', 'aria-label':r.v != null ? `${r.label}, $${Math.round(r.v)} ${unit}` : `${r.label}, no above-grade figure`});
+    g.append(svg('text', {x:m.l - 10, y:yc + 4, 'text-anchor':'end', class:'lab plain' + (r.bold ? ' bold' : '')}, r.label));
+    if (r.v != null){
+      const xe = x(r.v), x0 = x(0), rr = Math.min(4, Math.max(0, xe - x0));
+      g.append(svg('path', {d:`M${x0},${yt}H${xe - rr}a${rr},${rr} 0 0 1 ${rr},${rr}V${yt + th - rr}a${rr},${rr} 0 0 1 ${-rr},${rr}H${x0}Z`, class:'barm ' + r.cls}),
+               svg('text', {x:xe + 6, y:yc + 4, class:'tlabel strong'}, '$' + Math.round(r.v)));
+    } else g.append(svg('text', {x:m.l + 6, y:yc + 4, class:'lab2'}, 'needs an above-grade figure'));
+    g.append(svg('rect', {x:0, y:yc - rh / 2, width:W, height:rh, class:'hit'}));
+    bindTip(g, () => r.c ? compTip(r.c) : { name:S.name, color:r.id === 'offer' ? '--ink2' : '--ink', rows:[['$' + Math.round(r.v), unit], [fmt$(r.price), r.id === 'offer' ? 'your offer' : 'asking'], [fmtN(sSize) + ' sq ft', useAG ? 'above grade' : 'finished']] }, r.c ? r.id : null);
+    s.append(g);
+  });
+  if (useAG) note.textContent = 'Above grade only ignores every basement, finished or not. 1470 looks expensive on this basis because 35% of its finished space is below grade.';
+  else note.textContent = 'All finished sq ft treats a basement square foot like any other, which flatters homes with large finished basements.';
+}
+
+function chartTime(host, W, st, note){
+  const H = 420, m = {l:58, r:26, t:30, b:52};
+  const minT = Math.min(D(S.firstListed), ...st.inc.map(c => D(c.date))), d0 = new Date(minT);
+  const t0 = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth(), 1), t1 = Date.UTC(2027, 0, 1);
+  const ys = st.inc.map(c => c.sold).concat(S.ask, S.firstAsk, state.offer);
+  const yst = niceStep((Math.max(...ys) - Math.min(...ys)) || 50000, 5);
+  const y0 = Math.floor((Math.min(...ys) - yst * .3) / yst) * yst, y1 = Math.ceil((Math.max(...ys) + yst * .3) / yst) * yst;
+  const x = lin(t0, t1, m.l, W - m.r), y = lin(y0, y1, H - m.b, m.t);
+  const s = plot(host, W, H, 'Sale prices over time');
+  priceAxisY(s, W, H, m, y, y0, y1, yst);
+  const months = [];
+  for (let d = new Date(t0); d.getTime() <= t1; d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1))) months.push(d);
+  const pxm = (W - m.l - m.r) / Math.max(1, months.length - 1), every = pxm >= 58 ? 1 : pxm >= 29 ? 2 : pxm >= 20 ? 3 : 6;
+  months.forEach((d, i) => {
+    const xv = x(d.getTime());
+    s.append(svg('line', {x1:xv, x2:xv, y1:H - m.b, y2:H - m.b + 5, class:'base'}));
+    if (i % every === 0 && i < months.length - 1){
+      const mon = d.toLocaleDateString('en-US', {month:'short', timeZone:'UTC'});
+      s.append(svg('text', {x:xv, y:H - m.b + 20, 'text-anchor':'middle', class:'tlabel'}, (d.getUTCMonth() === 0 || i === 0) ? `${mon} ${d.getUTCFullYear()}` : mon));
+    }
+  });
+  s.append(svg('text', {x:m.l, y:14, class:'atitle'}, 'Price'));
+  const P = placer();
+  for (const c of st.inc) P.add(x(D(c.date)) - 8, y(c.sold) - 8, 16, 16);
+  P.add(x(D(TODAY)) - 9, y(S.ask) - 9, 18, 18);
+  const refLabel = offerRef(s, P, m.l, W - m.r, y(state.offer));
+  // 1470's asking price
+  const a1 = x(D(S.firstListed)), a2 = x(D(S.cutDate)), a3 = x(D(S.lastSeen)), b1 = x(D(S.listed)), b2 = x(D(TODAY));
+  s.append(svg('path', {d:`M${a1},${y(S.firstAsk)}H${a2}V${y(S.cut)}H${a3}`, class:'sline'}),
+           svg('path', {d:`M${b1},${y(S.ask)}H${b2}`, class:'sline'}));
+  const segs = [
+    [a1, a3, y(S.firstAsk), {name:'1470, first listing', color:'--ink', rows:[[fmt$(S.firstAsk), 'asked from ' + fmtDate(S.firstListed)], [fmt$(S.cut), 'from ' + fmtDate(S.cutDate)], ['Late Feb 2026', 'last seen active']]}],
+    [b1, b2, y(S.ask), {name:'1470, current listing', color:'--ink', rows:[[fmt$(S.ask), 'asked since ' + fmtDate(S.listed)]]}]
+  ];
+  P.add(a1, y(S.firstAsk) - 4, a3 - a1, y(S.cut) - y(S.firstAsk) + 8); P.add(b1, y(S.ask) - 4, b2 - b1 + 10, 8);
+  const items = [];
+  for (const c of st.inc) items.push({x:x(D(c.date)), y:y(c.sold), t:c.short, min:m.l, max:W - 2});
+  for (const it of items) P.add(it.x - 8, it.y - 8, 16, 16);
+  const l1 = `First listing, ${fmt$(S.firstAsk)} then ${fmt$(S.cut)}`, l2 = `Relisted at ${fmt$(S.ask)}`;
+  const put = (t, lx, ly) => { const w = tw(t); lx = Math.min(Math.max(lx, m.l + 2), W - 2 - w); if (P.free(lx, ly - 11, w, 14)){ P.add(lx, ly - 11, w, 14); s.append(svg('text', {x:lx, y:ly, class:'lab bold'}, t)); return true; } return false; };
+  if (!put(l1, a1, y(S.firstAsk) - 9)) put('First listing', a1, y(S.firstAsk) - 9);
+  if (!put(l2, b2 - 12 - tw(l2), y(S.ask) - 9)) put(l2, b2 - 12 - tw(l2), y(S.ask) + 18);
+  labelPoints(s, P, items);
+  s.append(refLabel);
+  for (const [xa, xb, yy, d] of segs){
+    const r = svg('rect', {x:xa, y:yy - 12, width:Math.max(xb - xa, 8), height:24, class:'hit', tabindex:0, role:'img', 'aria-label':d.name + ': ' + d.rows.map(q => q.join(' ')).join(', ')});
+    bindTip(r, () => d); s.append(r);
+  }
+  for (const c of st.inc) s.append(point(c, x(D(c.date)), y(c.sold)));
+  const em = mark('subject', b2, y(S.ask)); em.setAttribute('class', 'm g-subject'); em.setAttribute('pointer-events', 'none'); s.append(em);
+  note.textContent = 'The dark line is 1470\u2019s asking price. The gap is the time between its two listings; the first was last seen active in late February 2026.';
+}
+
+function chartAsk(host, W, st, note){
+  const withAsk = st.inc.filter(c => c.ask).sort((a, b) => ratio(a) - ratio(b)), none = st.inc.filter(c => !c.ask);
+  const rows = [{id:'subject', label:'1470 at your offer', group:'subject', ask:S.ask, sold:state.offer, askOrig:S.firstAsk, bold:true},
+    ...withAsk.map(c => ({c, id:c.id, label:c.short, group:c.group, ask:c.ask, sold:c.sold, askOrig:c.askOrig}))];
+  const vals = rows.flatMap(r => [r.ask, r.sold, r.askOrig].filter(v => v != null));
+  const rh = 38, m = {l:Math.min(148, W * .42), r:58, t:28, b:30}, H = m.t + rows.length * rh + m.b;
+  const stp = niceStep(Math.max(...vals) - Math.min(...vals) || 50000, W < 600 ? 3 : 6);
+  const x0 = Math.floor((Math.min(...vals) - stp * .25) / stp) * stp, x1 = Math.ceil((Math.max(...vals) + stp * .25) / stp) * stp;
+  const x = lin(x0, x1, m.l, W - m.r);
+  const s = plot(host, W, H, 'Asking price against sold price');
+  const skip = Math.max(1, Math.ceil(46 / (x(x0 + stp) - x(x0))));
+  ticks(x0, x1, stp).forEach((v, i) => {
+    s.append(svg('line', {x1:x(v), x2:x(v), y1:m.t, y2:H - m.b, class:'grid'}));
+    if (i % skip === 0) s.append(svg('text', {x:x(v), y:H - m.b + 18, 'text-anchor':'middle', class:'tlabel'}, fmtK(v)));
+  });
+  s.append(svg('text', {x:W - 2, y:14, 'text-anchor':'end', class:'atitle'}, '% of asking'));
+  rows.forEach((r, i) => {
+    const yc = m.t + i * rh + rh / 2, xa = x(r.ask), xs = x(r.sold), p = r.sold / r.ask;
+    const g = svg('g', {'data-id':r.id, class:'pt', tabindex:0, role:'img', 'aria-label':`${r.label}: asking ${fmt$(r.ask)}, ${r.c ? 'sold' : 'offer'} ${fmt$(r.sold)}, ${pct(p)} of asking`});
+    g.append(svg('text', {x:m.l - 10, y:yc + 4, 'text-anchor':'end', class:'lab plain' + (r.bold ? ' bold' : '')}, r.label));
+    if (r.askOrig && r.askOrig !== r.ask){
+      const xo = x(r.askOrig);
+      g.append(svg('line', {x1:xo, x2:xa, y1:yc, y2:yc, class:'leader'}), svg('line', {x1:xo, x2:xo, y1:yc - 6, y2:yc + 6, class:'otick'}));
+    }
+    g.append(svg('line', {x1:xa, x2:xs, y1:yc, y2:yc, class:'conn'}),
+             svg('circle', {cx:xa, cy:yc, r:5, class:'askm k-' + r.group}));
+    const sm = mark(r.group, xs, yc); sm.setAttribute('class', 'm g-' + r.group); g.append(sm);
+    g.append(svg('text', {x:W - 2, y:yc + 4, 'text-anchor':'end', class:'tlabel strong'}, pct(p)),
+             svg('rect', {x:0, y:yc - rh / 2, width:W, height:rh, class:'hit'}));
+    bindTip(g, () => {
+      const rs = [[pct(p), 'of asking'], [fmt$(r.sold), r.c ? 'sold ' + fmtDate(r.c.date) : 'your offer'], [fmt$(r.ask), r.c ? 'asking when it sold' : 'asking']];
+      if (r.askOrig && r.askOrig !== r.ask) rs.push([fmt$(r.askOrig), 'first asking price']);
+      return { name:r.c ? `${r.c.name}, ${r.c.area}` : S.name, color:r.c ? GROUPS[r.group].color : '--ink', rows:rs };
+    }, r.c ? r.id : null);
+    s.append(g);
+  });
+  let t = 'Open circle: asking price when it sold. Filled mark: sold price. A short tick marks an earlier asking price that was later changed.';
+  if (none.length) t += ` No asking price found for ${names(none)}.`;
+  note.textContent = t;
+}
+
+function renderChart(){
+  const host = $('#chart'), note = $('#chartNote'), st = stats();
+  host.replaceChildren(); note.textContent = '';
+  const W = Math.max(320, host.clientWidth);
+  if (!st.inc.length){ host.append(h('p', {class:'empty', text:'No comps are ticked. Tick at least one row in the table below, or pick a set above.'})); return; }
+  ({size:chartSize, ppsf:chartPpsf, time:chartTime, ask:chartAsk})[state.view](host, W, st, note);
+}
+
+/* ---------- table ---------- */
+const COLS = [
+  {k:'name', label:'Home', left:true, get:c => c.name},
+  {k:'date', label:'Sold', get:c => D(c.date)},
+  {k:'sold', label:'Sold price', get:c => c.sold},
+  {k:'ask', label:'Asking', get:c => c.ask},
+  {k:'ratio', label:'% of asking', get:ratio},
+  {k:'beds', label:'Beds, baths', get:c => c.beds + c.baths / 100},
+  {k:'ag', label:'Above grade', get:c => c.ag},
+  {k:'bf', label:'Finished basement', get:c => c.bf},
+  {k:'total', label:'Total sq ft', get:total},
+  {k:'ppsf', label:'$ per sq ft', get:c => c.sold / total(c)},
+  {k:'adj', label:'Adjusted to 1470', get:adj}
+];
+const dash = '\u2014';
+function renderTable(){
+  const table = $('#table'), keep = document.activeElement && table.contains(document.activeElement) ? document.activeElement.id : null;
+  table.replaceChildren();
+  const hr = h('tr');
+  for (const col of COLS){
+    const active = state.sort.key === col.k;
+    const btn = h('button', {type:'button', id:'sort-' + col.k, 'data-sort':col.k}, col.label, h('span', {class:'arrow', 'aria-hidden':'true', text:active ? (state.sort.dir > 0 ? '\u25B2' : '\u25BC') : ''}));
+    hr.append(h('th', {class:col.left ? 'l' : '', scope:'col', 'aria-sort':active ? (state.sort.dir > 0 ? 'ascending' : 'descending') : null}, btn));
+  }
+  hr.append(h('th', {scope:'col'}, h('span', {text:'Notes'})));
+  table.append(h('thead', {}, hr));
+  const tb = h('tbody');
+  const sT = S.ag + S.bf;
+  tb.append(h('tr', {class:'subject', 'data-id':'subject'},
+    h('td', {class:'l name'}, h('b', {text:S.name}), h('small', {text:'This house, listed ' + fmtDate(S.listed)})),
+    h('td', {text:dash}), h('td', {text:dash}), h('td', {text:fmt$(S.ask)}), h('td', {text:dash}),
+    h('td', {text:`${S.beds}, ${S.baths}`}), h('td', {text:fmtN(S.ag)}), h('td', {text:fmtN(S.bf)}), h('td', {text:fmtN(sT)}),
+    h('td', {text:'$' + Math.round(S.ask / sT)}), h('td', {text:dash}),
+    h('td', {}, h('a', {href:S.url, target:'_blank', rel:'noopener', text:'Listing'}))));
+  const col = COLS.find(c => c.k === state.sort.key);
+  const list = [...COMPS].sort((a, b) => {
+    const va = col.get(a), vb = col.get(b);
+    if (va == null && vb == null) return 0; if (va == null) return 1; if (vb == null) return -1;
+    return (typeof va === 'string' ? va.localeCompare(vb, 'en', {numeric:true}) : va - vb) * state.sort.dir;
+  });
+  for (const c of list){
+    const on = !!state.on[c.id], open = state.open.has(c.id), a = adj(c), t = total(c), r = ratio(c);
+    const key = svg('svg', {width:14, height:14, viewBox:'0 0 16 16', 'aria-hidden':'true'}); const km = mark(c.group, 8, 8, 5); km.setAttribute('class', 'g-' + c.group); key.append(km);
+    const cb = h('input', {type:'checkbox', id:'on-' + c.id, 'data-on':c.id, checked:on, 'aria-label':'Include ' + c.name});
+    tb.append(h('tr', {class:on ? '' : 'off', 'data-id':c.id},
+      h('td', {class:'l name'}, h('b', {}, cb, key, h('span', {text:c.name})), h('small', {text:c.area + (c.group === 'downs25' ? ', 2025 sale' : '')})),
+      h('td', {text:fmtDate(c.date)}), h('td', {text:fmt$(c.sold)}),
+      h('td', {text:c.ask ? fmt$(c.ask) : dash}), h('td', {text:r ? pct(r) : dash}),
+      h('td', {text:`${c.beds}, ${c.baths}`}),
+      h('td', {text:c.ag != null ? fmtN(c.ag) : dash}), h('td', {text:c.bf != null ? fmtN(c.bf) : dash}),
+      h('td', {text:fmtN(t)}), h('td', {text:'$' + Math.round(c.sold / t)}),
+      h('td', {text:a != null ? fmt$(a) : 'needs split'}),
+      h('td', {}, h('button', {type:'button', class:'rowbtn', id:'open-' + c.id, 'data-open':c.id, 'aria-expanded':open ? 'true' : 'false', text:open ? 'Close' : 'Open'}))));
+    if (open) tb.append(detailRow(c));
+  }
+  table.append(tb);
+  if (keep){ const el = document.getElementById(keep); if (el) el.focus({preventScroll:true}); }
+}
+function detailRow(c){
+  const ul = h('ul'); c.notes.forEach(n => ul.append(h('li', {text:n})));
+  if (c.lot || c.built) ul.append(h('li', {text:[c.lot ? `${c.lot} acre lot` : null, c.built ? `built ${c.built}` : null].filter(Boolean).join(', ') + '.'}));
+  const left = h('div', {}, h('h3', {text:'Notes on ' + c.name}), ul, h('p', {style:'margin-top:10px'}, h('a', {href:c.url, target:'_blank', rel:'noopener', text:'Open the source page'})));
+  const field = (label, key, step) => h('label', {}, label, h('input', {type:'number', id:`${key}-${c.id}`, 'data-edit':key, 'data-for':c.id, step, value:c[key] == null ? '' : c[key], placeholder:'not known'}));
+  const fields = h('div', {class:'fields'}, field('Above-grade sq ft', 'ag', 10), field('Finished basement sq ft', 'bf', 10), field('Other adjustment, $', 'other', 1000));
+  const math = h('p', {class:'math'});
+  const a = adj(c);
+  if (a == null) math.append('Enter both square-footage figures to give this comp an adjusted price.');
+  else {
+    const dAG = S.ag - c.ag, dBF = S.bf - c.bf;
+    const line = (d, rate, what) => d === 0 ? `Same ${what} as 1470.` : `1470 has ${fmtN(Math.abs(d))} sq ft ${d > 0 ? 'more' : 'less'} ${what}: ${signed(d * rate)}.`;
+    math.append(`Sold for ${fmt$(c.sold)}. `, line(dAG, state.rateAG, 'above grade'), ' ', line(dBF, state.rateBF, 'finished basement'), c.other ? ` Your adjustment: ${signed(c.other)}.` : '', ' Adjusted price: ', h('b', {text:fmt$(a)}), '.');
+  }
+  const right = h('div', {}, h('h3', {text:'Your adjustments'}), fields, math,
+    h('p', {class:'muted', style:'font-size:13px;margin-top:8px', text:'Use the other adjustment for condition, lot, roof age and the like. Enter a negative number where the comp is better than 1470.'}));
+  return h('tr', {class:'detail'}, h('td', {colspan:COLS.length + 1}, h('div', {class:'dgrid'}, left, right)));
+}
+
+/* ---------- wiring ---------- */
+function syncControls(){
+  const press = (sel, attr, val) => document.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', b.dataset[attr] === val ? 'true' : 'false'));
+  press('#presets button', 'preset', state.preset || '');
+  press('#heroMode button', 'mode', state.heroMode);
+  press('#views button', 'view', state.view);
+  press('#basis button', 'basis', state.basis);
+  $('#basis').hidden = !(state.view === 'size' || state.view === 'ppsf');
+  $('#add2025').checked = COMPS.filter(c => c.group === 'downs25').every(c => state.on[c.id]);
+  $('#viewSub').textContent = VIEW_SUB[state.view];
+  $('#oAG').textContent = '$' + state.rateAG; $('#oBF').textContent = '$' + state.rateBF;
+  const st = stats();
+  $('#count').textContent = `${st.inc.length} comp${st.inc.length === 1 ? '' : 's'} in play, ${st.adjC.length} with an adjusted price`;
+}
+function update(){ syncControls(); renderHero(); renderReadout(); renderChart(); renderTable(); }
+
+function buildLegend(){
+  const L = $('#legend');
+  const item = (group, label) => { const k = svg('svg', {width:14, height:14, viewBox:'0 0 16 16', 'aria-hidden':'true'}); const m = mark(group, 8, 8, 5); m.setAttribute('class', 'g-' + group); k.append(m); return h('span', {}, k, label); };
+  L.append(item('downs26', GROUPS.downs26.label), item('nearby26', GROUPS.nearby26.label), item('downs25', GROUPS.downs25.label), item('subject', '1470 Highland Lake'));
+}
+
+$('#presets').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.preset = b.dataset.preset; applyPreset(); update(); });
+$('#add2025').addEventListener('change', e => { state.add2025 = e.target.checked; COMPS.forEach(c => { if (c.group === 'downs25') state.on[c.id] = state.add2025; }); update(); });
+$('#heroMode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.heroMode = b.dataset.mode; update(); });
+$('#views').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.view = b.dataset.view; update(); });
+$('#basis').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.basis = b.dataset.basis; update(); });
+$('#offer').addEventListener('input', e => { const v = +e.target.value; if (v >= 300000 && v <= 900000) setOffer(v); });
+$('#offer').addEventListener('change', e => { setOffer(+e.target.value || state.offer); e.target.value = state.offer; });
+$('#rateAG').addEventListener('input', e => { state.rateAG = +e.target.value; update(); });
+$('#rateBF').addEventListener('input', e => { state.rateBF = +e.target.value; update(); });
+const table = $('#table');
+table.addEventListener('click', e => {
+  const s = e.target.closest('[data-sort]'), o = e.target.closest('[data-open]');
+  if (s){ const k = s.dataset.sort; state.sort = {key:k, dir:state.sort.key === k ? -state.sort.dir : (k === 'name' ? 1 : -1)}; renderTable(); }
+  else if (o){ const id = o.dataset.open; state.open.has(id) ? state.open.delete(id) : state.open.add(id); renderTable(); }
+});
+table.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.on){ state.on[t.dataset.on] = t.checked; state.preset = null; update(); }
+  else if (t.dataset.edit){
+    const c = COMPS.find(q => q.id === t.dataset.for), key = t.dataset.edit, raw = t.value.trim();
+    if (key === 'other') c.other = raw === '' ? 0 : +raw;
+    else {
+      const was = total(c);
+      c[key] = raw === '' ? null : Math.max(0, +raw);
+      if (c.ag != null && c.bf == null && c.total != null) c.bf = Math.max(0, c.total - c.ag);
+      if (c.bf != null && c.ag == null && c.total != null) c.ag = Math.max(0, c.total - c.bf);
+      if (c.ag == null || c.bf == null){ if (c.total == null) c.total = was; c.ag = c.bf = null; }
+    }
+    update();
+  }
+});
+table.addEventListener('pointerover', e => { const r = e.target.closest('tr[data-id]'); if (r) hot(r.dataset.id, true); });
+table.addEventListener('pointerout', e => { const r = e.target.closest('tr[data-id]'); if (r) hot(r.dataset.id, false); });
+
+let raf = 0;
+new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (!state.dragging){ renderHero(); renderChart(); } }); }).observe($('#hero'));
+addEventListener('scroll', tipHide, {passive:true});
+
+$('#offer').value = state.offer; $('#rateAG').value = state.rateAG; $('#rateBF').value = state.rateBF;
+applyPreset(); buildLegend(); update();
+})();
+</script>
+</body>
+</html>
